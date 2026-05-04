@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Class Activities - Dogs</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 0;
+    }
+
+    nav {
+      background-color: #3366cc;
+      padding: 10px;
+    }
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 5px;
+    }
+    nav ul li a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 15px;
+      display: block;
+    }
+    nav ul li:hover { background-color: #254d99; }
+
+    .content { padding: 20px; }
+    h1 { color: #333; }
+
+    .carousel-section {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 600px;
+    }
+    .carousel-section h2 { font-size: 16px; margin-top: 0; }
+
+    .swiper { width: 100%; }
+    .swiper-slide {
+      height: 300px;
+      background: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .swiper-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .breed-info-box {
+      background: #e8f4e8;
+      border: 1px solid #aaa;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 500px;
+      display: none;
+    }
+    .breed-info-box h2 { margin-top: 0; font-size: 18px; text-transform: capitalize; }
+    .breed-info-box p  { margin: 5px 0; font-size: 14px; }
+
+    .breeds-section {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 700px;
+    }
+    .breeds-section h2 { font-size: 16px; margin-top: 0; }
+
+    .breed-btn {
+      display: inline-block;
+      margin: 4px;
+      padding: 6px 12px;
+      background-color: #3366cc;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      border-radius: 3px;
+      text-transform: capitalize;
+    }
+    .breed-btn:hover { background-color: #254d99; }
+
+    .audio-div {
+      background: #fffbe6;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-top: 20px;
+      max-width: 500px;
+    }
+    .audio-div h3 { margin-top: 0; }
+    .audio-div ul { padding-left: 20px; }
+    .audio-btn {
+      padding: 8px 14px;
+      margin-right: 8px;
+      margin-top: 10px;
+      cursor: pointer;
+      border: 1px solid #999;
+      background: white;
+      border-radius: 3px;
+    }
+    .audio-btn:hover { background: #eee; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="stocks.html">Stocks</a></li>
+    <li><a href="dogs.html">Dogs</a></li>
+  </ul>
+</nav>
+
+<div class="content">
+  <h1>Dogs Page</h1>
+
+  <div class="carousel-section">
+    <h2>Random Dogs</h2>
+    <div class="swiper" id="dog-swiper">
+      <div class="swiper-wrapper" id="swiper-wrapper">
+        <div class="swiper-slide">Loading...</div>
+      </div>
+      <div class="swiper-pagination"></div>
+      <div class="swiper-button-prev"></div>
+      <div class="swiper-button-next"></div>
+    </div>
+  </div>
+
+  <div class="breed-info-box" id="breed-info-box">
+    <h2 id="bi-name"></h2>
+    <p><b>Description:</b> <span id="bi-desc"></span></p>
+    <p><b>Min Life:</b> <span id="bi-min"></span></p>
+    <p><b>Max Life:</b> <span id="bi-max"></span></p>
+  </div>
+
+  <div class="breeds-section">
+    <h2>Dog Breeds</h2>
+    <div id="breed-grid">Loading breeds...</div>
+  </div>
+</div>
+
+<div class="audio-div">
+  <h3>Voice Commands</h3>
+  <ul>
+    <li>Say <b>"Hello"</b> — alerts Hello World</li>
+    <li>Say <b>"Change the color to [color]"</b> — changes background</li>
+    <li>Say <b>"Navigate to [page]"</b> — goes to that page</li>
+    <li>Say <b>"Load dog breed [name]"</b> — shows breed info</li>
+  </ul>
+  <button class="audio-btn" onclick="startAudio()">Turn On Audio</button>
+  <button class="audio-btn" onclick="stopAudio()">Turn Off Audio</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/annyang/2.6.1/annyang.min.js"></script>
+<script>
+  let allBreeds = {};
+  let swiperInstance = null;
+
+  async function loadDogImages() {
+    try {
+      const res  = await fetch('https://dog.ceo/api/breeds/image/random/10');
+      const data = await res.json();
+      const wrapper = document.getElementById('swiper-wrapper');
+      wrapper.innerHTML = '';
+      data.message.forEach(url => {
+        const slide = document.createElement('div');
+        slide.className = 'swiper-slide';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = 'random dog';
+        img.onerror = () => { img.style.display = 'none'; };
+        slide.appendChild(img);
+        wrapper.appendChild(slide);
+      });
+      if (swiperInstance) swiperInstance.destroy();
+      swiperInstance = new Swiper('#dog-swiper', {
+        loop: true,
+        pagination: { el: '.swiper-pagination', clickable: true },
+        navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
+        autoplay: { delay: 3000 }
+      });
+    } catch(e) { console.error(e); }
+  }
+
+  async function loadBreeds() {
+    try {
+      const res  = await fetch('https://dog.ceo/api/breeds/list/all');
+      const data = await res.json();
+      const breeds = Object.keys(data.message).sort();
+
+      const detailRes  = await fetch('https://api.thedogapi.com/v1/breeds');
+      const detailData = await detailRes.json();
+      detailData.forEach(b => { allBreeds[b.name.toLowerCase()] = b; });
+
+      const grid = document.getElementById('breed-grid');
+      grid.innerHTML = '';
+      breeds.forEach(breed => {
+        const btn = document.createElement('button');
+        btn.className = 'breed-btn';
+        btn.textContent = breed;
+        btn.setAttribute('data-breed', breed);
+        btn.addEventListener('click', () => showBreedInfo(breed));
+        grid.appendChild(btn);
+      });
+    } catch(e) { console.error(e); }
+  }
+
+  function showBreedInfo(breedName) {
+    const key  = breedName.toLowerCase();
+    let info   = allBreeds[key];
+    if (!info) {
+      const found = Object.entries(allBreeds).find(([k]) => k.includes(key) || key.includes(k));
+      if (found) info = found[1];
+    }
+
+    document.getElementById('bi-name').textContent = breedName;
+    document.getElementById('bi-desc').textContent = info?.temperament || info?.bred_for || 'No description available.';
+    const lifeParts = info?.life_span ? info.life_span.split(' - ') : [];
+    document.getElementById('bi-min').textContent = lifeParts[0] ? lifeParts[0] + ' years' : 'N/A';
+    document.getElementById('bi-max').textContent = lifeParts[1] ? lifeParts[1] : lifeParts[0] ? lifeParts[0] : 'N/A';
+
+    const box = document.getElementById('breed-info-box');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function findAndShowBreed(spokenName) {
+    const key = spokenName.toLowerCase().trim();
+    const allBtns = document.querySelectorAll('.breed-btn');
+    let matched = null;
+    allBtns.forEach(btn => {
+      if (btn.dataset.breed.toLowerCase() === key) matched = btn;
+    });
+    if (!matched) {
+      allBtns.forEach(btn => {
+        if (!matched && btn.dataset.breed.toLowerCase().includes(key)) matched = btn;
+      });
+    }
+    if (matched) showBreedInfo(matched.dataset.breed);
+    else alert('Breed "' + spokenName + '" not found.');
+  }
+
+  function setupAnnyang() {
+    if (!annyang) return;
+    annyang.addCommands({
+      'hello': () => alert('Hello World'),
+      'change the color to :color': (color) => { document.body.style.backgroundColor = color; },
+      'navigate to :page': (page) => {
+        const p = page.toLowerCase().trim();
+        if (p === 'home')   location.href = 'index.html';
+        if (p === 'stocks') location.href = 'stocks.html';
+        if (p === 'dogs')   location.href = 'dogs.html';
+      },
+      'load dog breed :breed': (breed) => findAndShowBreed(breed)
+    });
+  }
+  function startAudio() { if (annyang) annyang.start(); }
+  function stopAudio()  { if (annyang) annyang.abort(); }
+
+  loadDogImages();
+  loadBreeds();
+  setupAnnyang();
+  startAudio();
+</script>
+</body>
+</html>

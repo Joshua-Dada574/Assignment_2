@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Class Activities - Stocks</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 0;
+    }
+
+    nav {
+      background-color: #3366cc;
+      padding: 10px;
+    }
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 5px;
+    }
+    nav ul li a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 15px;
+      display: block;
+    }
+    nav ul li:hover { background-color: #254d99; }
+
+    .content { padding: 20px; }
+    h1 { color: #333; }
+
+    .lookup-section {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 550px;
+    }
+
+    .lookup-section input {
+      padding: 7px;
+      border: 1px solid #aaa;
+      font-size: 14px;
+      width: 130px;
+    }
+
+    .day-btn {
+      padding: 7px 12px;
+      margin-left: 5px;
+      border: 1px solid #aaa;
+      background: white;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .day-btn.active {
+      background-color: #3366cc;
+      color: white;
+      border-color: #3366cc;
+    }
+    .day-btn:hover { background-color: #dce8ff; }
+
+    .btn-lookup {
+      padding: 8px 16px;
+      background-color: #3366cc;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      margin-left: 8px;
+      border-radius: 3px;
+    }
+    .btn-lookup:hover { background-color: #254d99; }
+
+    #status { color: #666; font-size: 13px; margin-top: 8px; }
+    #status.error { color: red; }
+
+    .chart-section {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 700px;
+      display: none;
+    }
+
+    .table-section {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-width: 600px;
+    }
+    .table-section h2 { font-size: 16px; margin-top: 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      background-color: #3366cc;
+      color: white;
+      padding: 8px;
+      text-align: left;
+    }
+    td { padding: 8px; border-bottom: 1px solid #ddd; }
+    tr:hover td { background-color: #f5f5f5; }
+    td a { color: #3366cc; }
+    .bull { color: green; }
+    .bear { color: red; }
+
+    .audio-div {
+      background: #fffbe6;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-top: 20px;
+      max-width: 500px;
+    }
+    .audio-div h3 { margin-top: 0; }
+    .audio-div ul { padding-left: 20px; }
+    .audio-btn {
+      padding: 8px 14px;
+      margin-right: 8px;
+      margin-top: 10px;
+      cursor: pointer;
+      border: 1px solid #999;
+      background: white;
+      border-radius: 3px;
+    }
+    .audio-btn:hover { background: #eee; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="stocks.html">Stocks</a></li>
+    <li><a href="dogs.html">Dogs</a></li>
+  </ul>
+</nav>
+
+<div class="content">
+  <h1>Stocks Page</h1>
+
+  <div class="lookup-section">
+    <label><b>Enter Stock Ticker:</b></label><br><br>
+    <input type="text" id="ticker-input" placeholder="e.g. AAPL" maxlength="8"/>
+    <button class="day-btn active" onclick="setDays(30, this)">30 Days</button>
+    <button class="day-btn" onclick="setDays(60, this)">60 Days</button>
+    <button class="day-btn" onclick="setDays(90, this)">90 Days</button>
+    <button class="btn-lookup" onclick="lookupStock()">Look Up</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="chart-section" id="chart-section">
+    <canvas id="stockChart"></canvas>
+  </div>
+
+  <div class="table-section">
+    <h2>Top 5 Stocks on Reddit</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Comment Count</th>
+          <th>Sentiment</th>
+        </tr>
+      </thead>
+      <tbody id="reddit-tbody">
+        <tr><td colspan="3">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="audio-div">
+  <h3>Voice Commands</h3>
+  <ul>
+    <li>Say <b>"Hello"</b> — alerts Hello World</li>
+    <li>Say <b>"Change the color to [color]"</b> — changes background</li>
+    <li>Say <b>"Navigate to [page]"</b> — goes to that page</li>
+    <li>Say <b>"Lookup [ticker]"</b> — looks up stock for 30 days</li>
+  </ul>
+  <button class="audio-btn" onclick="startAudio()">Turn On Audio</button>
+  <button class="audio-btn" onclick="stopAudio()">Turn Off Audio</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/annyang/2.6.1/annyang.min.js"></script>
+<script>
+  const API_KEY = 'LRdkg8NfGp3JSLYxdSrIub4Ts9p9eApz'; 
+  let selectedDays = 30;
+  let chartInstance = null;
+
+  function setDays(d, btn) {
+    selectedDays = d;
+    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setStatus(msg, isError) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = isError ? 'error' : '';
+  }
+
+  async function lookupStock(ticker, days) {
+    ticker = ticker || document.getElementById('ticker-input').value.trim().toUpperCase();
+    days   = days   || selectedDays;
+    if (!ticker) { setStatus('Please enter a ticker.', true); return; }
+
+    setStatus('Loading...');
+    const end   = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    const fmt = d => d.toISOString().split('T')[0];
+
+    const url = `https://api.polygon.io/v2/aggs/ticker/${ticker}/range/1/day/${fmt(start)}/${fmt(end)}?adjusted=true&sort=asc&limit=120&apiKey=${API_KEY}`;
+
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (!data.results || data.results.length === 0) {
+        setStatus('No data found for "' + ticker + '".', true);
+        return;
+      }
+      setStatus('Showing ' + data.results.length + ' days for ' + ticker);
+      renderChart(ticker, data.results);
+    } catch(e) {
+      setStatus('Error fetching data. Check API key and CORS extension.', true);
+    }
+  }
+
+  function renderChart(ticker, results) {
+    const labels = results.map(r => {
+      const d = new Date(r.t);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    });
+    const values = results.map(r => r.c);
+
+    document.getElementById('chart-section').style.display = 'block';
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(document.getElementById('stockChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: ticker + ' Closing Price',
+          data: values,
+          borderColor: '#3366cc',
+          backgroundColor: 'rgba(51,102,204,0.1)',
+          borderWidth: 2,
+          tension: 0.3,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { font: { family: 'Arial' } } } },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8 } }
+        }
+      }
+    });
+  }
+
+  async function loadRedditStocks() {
+    try {
+      const res  = await fetch('https://apewisdom.io/api/v1.0/filter/all-stocks/page/1');
+      const data = await res.json();
+      const top5 = data.results.slice(0, 5);
+      const tbody = document.getElementById('reddit-tbody');
+      tbody.innerHTML = '';
+      top5.forEach(s => {
+        const bull = s.upvotes > 1;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><a href="https://finance.yahoo.com/quote/${s.ticker}" target="_blank">${s.ticker}</a></td>
+          <td>${s.mentions}</td>
+          <td class="${bull ? 'bull' : 'bear'}">${bull ? '🐂 Bullish' : '🐻 Bearish'}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    } catch {
+      document.getElementById('reddit-tbody').innerHTML = '<tr><td colspan="3" style="color:red">Error loading data.</td></tr>';
+    }
+  }
+  loadRedditStocks();
+
+  function setupAnnyang() {
+    if (!annyang) return;
+    annyang.addCommands({
+      'hello': () => alert('Hello World'),
+      'change the color to :color': (color) => { document.body.style.backgroundColor = color; },
+      'navigate to :page': (page) => {
+        const p = page.toLowerCase().trim();
+        if (p === 'home')   location.href = 'index.html';
+        if (p === 'stocks') location.href = 'stocks.html';
+        if (p === 'dogs')   location.href = 'dogs.html';
+      },
+      'lookup :stock': (stock) => {
+        document.getElementById('ticker-input').value = stock.toUpperCase();
+        lookupStock(stock.toUpperCase(), 30);
+      }
+    });
+  }
+  function startAudio() { if (annyang) annyang.start(); }
+  function stopAudio()  { if (annyang) annyang.abort(); }
+  setupAnnyang();
+  startAudio();
+</script>
+</body>
+</html>
